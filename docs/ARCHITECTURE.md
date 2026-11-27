@@ -12,7 +12,7 @@
 │ wraithcs2-desktop (Rust, unprivileged)                                            │
 │  commands/  thin handlers: argument checks, approval flags                        │
 │  services/  system · diagnostics · sdr · vpn · firewall · matchmaking · verdict   │
-│             · monitor · privileged (pkexec client)                                │
+│             · monitor · privileged (pkexec client) · updater · uninstall          │
 │  state/     AppState: settings, DB pool, HTTP client, runner, SDR cache, helper   │
 │  models/    DTOs (mirrored in src/lib/types/api.ts)                               │
 └──────┬────────────┬─────────────┬──────────────┬─────────────┬─────────────┬─────┘
@@ -58,11 +58,17 @@
 
 **VPN connect.** `preview_vpn_connect` lists what will change and any blockers. `connect_vpn(id, approved=true)` → helper `WgUp{config_path, interface}`. The helper validates ownership, mode and symlinks, refuses hooks, copies the file to `/run/wraithcs2/<if>.conf` (root, 0600) and runs `wg-quick up` on that copy. The app then checks interface state, routing, exit IP and country, and connectivity.
 
+**Updates.** `services/updater.rs` wraps `tauri-plugin-updater`. `InstallKind::detect()` reads the bundle marker (AppImage/deb/rpm); dev builds are blocked. `check` fetches the signed `latest.json` from GitHub Releases; `install` downloads, verifies the minisign signature, installs and emits `update:progress`. The same code backs the GUI (Settings → Updates, `update:available` on startup) and the CLI (`--check-update`, `--update`). In CLI mode the Tauri app starts with no window and exits when done.
+
+**Helper lifecycle.** `services/privileged.rs` discovers the packaged (`/usr/lib/wraithcs2`) or locally installed (`/usr/local/lib/wraithcs2`) helper, checks ownership and `--version` (protocol compatibility), and installs the AppImage-bundled helper on request.
+
 ## Frontend structure
 
 * `lib/types/api.ts`: types mirroring Rust DTOs.
 * `lib/services/api.ts`: the only module that calls `invoke`.
 * `lib/stores/app.svelte.ts`: central rune-based state (status, settings, public IP, monitor samples). `toasts.svelte.ts` holds notifications.
+* `lib/components/nav.ts`: navigation model shared by the rail, the Ctrl+K command palette and the Ctrl+1–8 shortcuts.
+* Signature UI: `PathStrip` (This PC → Router → Tunnel → Internet exit → Valve relay, on every page), `Readiness` (setup checklist with one-click fixes), `PopPicker` (per-POP off/observe/block).
 * `lib/components/`: presentational components (Sidebar, TopBar, ConnectionStatus, RegionCard, LatencyChart, PingMonitor, VPNProfileCard, FirewallRuleList, DiagnosticReport, MatchHistoryTable, ConfirmationDialog, ToastNotification, StatusBadge, …). They hold no business logic.
 * `routes/`: one page per sidebar entry.
 

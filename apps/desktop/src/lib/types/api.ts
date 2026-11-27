@@ -31,24 +31,39 @@ export interface HelperInfo {
   path: string | null;
   trusted: boolean;
   development: boolean;
+  version: string | null;
+  outdated: boolean;
+  version_mismatch: boolean;
+  can_install: boolean;
   pkexec_available: boolean;
   polkit_agent: string | null;
+  polkit_agent_hint: string | null;
   problem: string | null;
+}
+
+export interface Distro {
+  family: 'arch' | 'debian' | 'fedora' | 'other';
+  name: string;
+  id: string;
+  version_id: string | null;
 }
 
 export interface ToolStatus {
   tool: string;
   binary: string;
-  arch_package: string;
+  package: string;
   required: boolean;
   installed: boolean;
   purpose: string;
 }
 
 export interface DependencyReport {
+  distro: Distro;
   tools: ToolStatus[];
   polkit_agent: string | null;
+  polkit_agent_hint: string | null;
   missing_required: string[];
+  install_command: string | null;
 }
 
 export interface AppInfo {
@@ -684,4 +699,42 @@ export interface Settings {
   target_country: string;
   active_profile_id: number | null;
   sdr_refresh_hours: number;
+  check_updates_on_startup: boolean;
+}
+
+export type InstallKind = 'app_image' | 'deb' | 'rpm' | 'development' | 'unknown';
+
+export interface AvailableUpdate {
+  version: string;
+  current_version: string;
+  date: string | null;
+  notes: string | null;
+}
+
+export interface UpdateStatus {
+  current_version: string;
+  install_kind: InstallKind;
+  install_label: string;
+  can_self_update: boolean;
+  reason: string | null;
+  last_checked: IsoTime | null;
+  available: AvailableUpdate | null;
+  release_page: string;
+}
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+  finished: boolean;
+}
+
+export interface UninstallPlan {
+  install_kind: InstallKind;
+  supported: boolean;
+  package: string | null;
+  appimage_path: string | null;
+  removes_local_helper: boolean;
+  commands: string[];
+  data_dirs: string[];
+  note: string | null;
 }

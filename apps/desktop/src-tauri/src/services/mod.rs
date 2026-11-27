@@ -8,5 +8,7 @@ pub mod monitor;
 pub mod privileged;
 pub mod sdr;
 pub mod system;
+pub mod uninstall;
+pub mod updater;
 pub mod verdict;
 pub mod vpn;

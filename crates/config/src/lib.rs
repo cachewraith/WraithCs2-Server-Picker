@@ -148,6 +148,8 @@ pub struct Settings {
     pub active_profile_id: Option<i64>,
     /// Refresh the SDR config automatically when older than this (0 = manual).
     pub sdr_refresh_hours: u32,
+    /// Ask GitHub Releases for a newer version when the app starts.
+    pub check_updates_on_startup: bool,
 }
 
 impl Default for Settings {
@@ -163,6 +165,7 @@ impl Default for Settings {
             target_country: "RU".into(),
             active_profile_id: None,
             sdr_refresh_hours: 24,
+            check_updates_on_startup: true,
         }
     }
 }

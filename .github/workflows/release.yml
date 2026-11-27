@@ -1,0 +1,69 @@
+name: Release
+
+# Push a tag created by scripts/release.sh (e.g. v0.2.0). This builds the
+# AppImage, .deb and .rpm, signs them for the in-app updater and publishes a
+# GitHub release with latest.json. Installed apps pick it up automatically.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    # Oldest supported base (glibc 2.35) so the binaries run on Ubuntu 22.04+,
+    # Debian 12+, Fedora 38+ and Arch.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev librsvg2-dev libssl-dev build-essential pkg-config \
+            libayatana-appindicator3-dev patchelf file
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Frontend dependencies
+        working-directory: apps/desktop
+        run: bun install --frozen-lockfile
+
+      - name: Check version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('apps/desktop/src-tauri/tauri.conf.json'))['version'])")
+          c=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          p=$(python3 -c "import json;print(json.load(open('apps/desktop/package.json'))['version'])")
+          for x in "$v" "$c" "$p"; do
+            [ "v$x" = "${GITHUB_REF_NAME}" ] || { echo "version $x (tauri.conf/Cargo/package.json) does not match tag ${GITHUB_REF_NAME}; use scripts/release.sh"; exit 1; }
+          done
+
+      - name: Build, sign and publish
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: bun run tauri
+          args: --bundles appimage,deb,rpm
+          tagName: ${{ github.ref_name }}
+          releaseName: WraithCs2-Server-Picker ${{ github.ref_name }}
+          releaseBody: |
+            ## Install
+            - **Ubuntu / Debian:** `sudo apt install ./WraithCs2-Server-Picker_*_amd64.deb`
+            - **Fedora:** `sudo dnf install ./WraithCs2-Server-Picker-*.x86_64.rpm`
+            - **Arch / other:** download the `.AppImage`, `chmod +x` it and run it (needs FUSE 2)
+            - Or: `curl -fsSL https://raw.githubusercontent.com/cachewraith/WraithCs2-Server-Picker/main/scripts/install.sh | bash`
+
+            Already installed? The app offers this update under **Settings → Updates**.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

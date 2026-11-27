@@ -2,8 +2,8 @@
 
 ## Missing dependencies
 
-Run `./scripts/check-deps.sh`. It prints a single `sudo pacman -S --needed …` line
-for everything missing. Required: `rust`, `bun` or `npm`, `webkit2gtk-4.1`,
+Run `./scripts/check-deps.sh` (or open Settings → System). It prints one `apt` / `dnf` / `pacman`
+command for everything missing on your distribution. Required: `rust`, `bun` or `npm`, `webkit2gtk-4.1`,
 `gtk3`, `libsoup3`, `librsvg`, `openssl`, `iproute2`, `iputils`. Everything else
 enables optional features, and the Settings page shows which feature each tool
 powers.
@@ -16,6 +16,16 @@ sides share the same major.minor.
 **Blank or white window (Wayland, NVIDIA):** start with
 `WEBKIT_DISABLE_DMABUF_RENDERER=1` (`dev.sh` sets it). If the problem persists, try
 `WEBKIT_DISABLE_COMPOSITING_MODE=1`.
+
+## Installing and updating
+
+* **AppImage does not start**: install FUSE 2: `fuse2` (Arch), `libfuse2t64` (Ubuntu 24.04) / `libfuse2` (older Ubuntu/Debian), `fuse-libs` (Fedora). Or run `./WraithCs2-Server-Picker*.AppImage --appimage-extract-and-run`.
+* **"Could not fetch a valid release JSON"**: no release has been published yet, GitHub is unreachable, or a proxy blocks it. The app keeps working; try later or update manually from the Releases page.
+* **"signature verification failed"**: the download does not match the app's built-in key. Do not install it; download the release manually and check it.
+* **`.deb`/`.rpm` update asks for a password and fails**: a polkit agent is required (`pkexec dpkg -i` / `pkexec rpm -U`). Without one the updater falls back to zenity/kdialog or terminal `sudo`.
+* **AppImage update fails with "permission denied"**: the AppImage file must be writable by you (keep it in `~/.local/bin` or `~/Applications`, not `/opt`).
+* **"Development build: update with git pull"**: source builds never self-update.
+* **Helper outdated after an update**: Settings → Privileged helper → Update helper (AppImage), or reinstall the package.
 
 ## Privileged actions fail
 

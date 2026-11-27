@@ -35,6 +35,14 @@ const RUNTIME_DIR: &str = "/run/wraithcs2";
 const MAX_REQUEST_BYTES: u64 = 1024 * 1024;
 
 fn main() -> ExitCode {
+    // Unprivileged version query used by the app to detect outdated helpers.
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!(
+            "wraithcs2-helper {} protocol {PROTOCOL_VERSION}",
+            env!("CARGO_PKG_VERSION")
+        );
+        return ExitCode::SUCCESS;
+    }
     let response = match run() {
         Ok((message, data)) => PrivilegedResponse {
             ok: true,

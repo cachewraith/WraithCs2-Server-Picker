@@ -1,37 +1,28 @@
 <script lang="ts">
   // Uniform loading / error / empty presentation.
   import type { Snippet } from 'svelte';
-  let { loading = false, error = null, empty = false, emptyText = 'Nothing to show yet.', children }: {
-    loading?: boolean; error?: string | null; empty?: boolean; emptyText?: string; children?: Snippet;
+  import StatusBadge from './StatusBadge.svelte';
+  let { loading = false, error = null, empty = false, emptyText = 'Nothing here yet.', emptyAction, children }: {
+    loading?: boolean; error?: string | null; empty?: boolean; emptyText?: string; emptyAction?: Snippet; children?: Snippet;
   } = $props();
 </script>
 
 {#if error}
-  <div class="error" role="alert"><strong>Error.</strong> {error}</div>
+  <div class="err" role="alert"><StatusBadge level="critical" label="Error" /><span>{error}</span></div>
 {/if}
 {#if loading}
-  <div class="loading" aria-live="polite"><span class="spinner" aria-hidden="true"></span> Working…</div>
+  <div class="loading" aria-live="polite"><span class="bar"></span><span>Working…</span></div>
 {:else if empty && !error}
-  <div class="empty">{emptyText}</div>
+  <div class="empty"><p>{emptyText}</p>{#if emptyAction}<div>{@render emptyAction()}</div>{/if}</div>
 {:else if children}
   {@render children()}
 {/if}
 
 <style>
-  .error {
-    border: 1px solid rgba(208, 59, 59, 0.6);
-    background: rgba(208, 59, 59, 0.08);
-    padding: 8px 12px;
-    border-radius: var(--radius);
-    margin-bottom: 8px;
-    overflow-wrap: anywhere;
-  }
-  .loading, .empty { color: var(--text-3); padding: 8px 0; display: flex; align-items: center; gap: 8px; }
-  .spinner {
-    width: 14px; height: 14px; border-radius: 50%;
-    border: 2px solid var(--border-strong); border-top-color: var(--accent);
-    animation: spin 0.9s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+  .err { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid rgba(208, 59, 59, 0.4); border-radius: var(--r); background: rgba(208, 59, 59, 0.06); margin-bottom: 12px; overflow-wrap: anywhere; font-size: 12.5px; }
+  .loading { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 12.5px; padding: 6px 0; }
+  .bar { width: 64px; height: 2px; background: var(--line); position: relative; overflow: hidden; border-radius: 2px; }
+  .bar::after { content: ''; position: absolute; inset: 0; width: 40%; background: var(--ink-2); animation: slide 1.1s var(--ease) infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+  .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: var(--s5); border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--ink-2); }
 </style>

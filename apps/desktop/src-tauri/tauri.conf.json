@@ -7,21 +7,11 @@
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run build",
+    "beforeBuildCommand": "bun run build && cargo build --release -p wraithcs2-helper",
     "frontendDist": "../build"
   },
   "app": {
-    "windows": [
-      {
-        "label": "main",
-        "title": "WraithCs2-Server-Picker",
-        "width": 1320,
-        "height": 860,
-        "minWidth": 1040,
-        "minHeight": 680,
-        "resizable": true
-      }
-    ],
+    "windows": [],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost",
       "freezePrototype": true
@@ -29,9 +19,77 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "rpm", "appimage"],
+    "targets": [
+      "deb",
+      "rpm",
+      "appimage"
+    ],
+    "createUpdaterArtifacts": true,
     "category": "Utility",
-    "shortDescription": "CS2 network diagnostics, WireGuard and SDR inspection for Linux",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"]
+    "publisher": "cachewraith",
+    "homepage": "https://github.com/cachewraith/WraithCs2-Server-Picker",
+    "license": "MIT",
+    "shortDescription": "CS2 network diagnostics, WireGuard and Steam relay inspection for Linux",
+    "longDescription": "Investigate and safely manage the network path that influences Counter-Strike 2 matchmaking: Valve SDR relay inspection, latency diagnostics, WireGuard profiles and an app-owned nftables table. Diagnostics only; does not modify the game.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "iproute2",
+          "iputils-ping"
+        ],
+        "recommends": [
+          "wireguard-tools",
+          "nftables",
+          "mtr-tiny",
+          "traceroute",
+          "pkexec | policykit-1",
+          "openresolv | systemd-resolved"
+        ],
+        "section": "net",
+        "files": {
+          "/usr/lib/wraithcs2/wraithcs2-helper": "../../../target/release/wraithcs2-helper",
+          "/usr/share/polkit-1/actions/com.wraithcs2.helper.policy": "../../../packaging/com.wraithcs2.helper.policy"
+        },
+        "preRemoveScript": "../../../packaging/linux/deb-prerm.sh"
+      },
+      "rpm": {
+        "depends": [
+          "iproute",
+          "iputils"
+        ],
+        "recommends": [
+          "wireguard-tools",
+          "nftables",
+          "mtr",
+          "traceroute",
+          "polkit"
+        ],
+        "files": {
+          "/usr/lib/wraithcs2/wraithcs2-helper": "../../../target/release/wraithcs2-helper",
+          "/usr/share/polkit-1/actions/com.wraithcs2.helper.policy": "../../../packaging/com.wraithcs2.helper.policy"
+        },
+        "preRemoveScript": "../../../packaging/linux/rpm-preun.sh"
+      },
+      "appimage": {
+        "bundleMediaFramework": false,
+        "files": {
+          "/usr/lib/wraithcs2/wraithcs2-helper": "../../../target/release/wraithcs2-helper"
+        }
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY5RjU1M0QyNTA0MTBGMUYKUldRZkQwRlEwbFAxK1dSdE5URXF2YlU1Snp6STdrSms1dkU2N0RzSDlKQ0p4WXdiRE5NVTdpdDUK",
+      "endpoints": [
+        "https://github.com/cachewraith/WraithCs2-Server-Picker/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

@@ -1,115 +1,91 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { app } from '$lib/stores/app.svelte';
-  import { api, errorMessage } from '$lib/services/api';
+  import { api } from '$lib/services/api';
   import type { DiagnosticReportRow, RegionProfile } from '$lib/types/api';
-  import Panel from '$lib/components/Panel.svelte';
-  import Metric from '$lib/components/Metric.svelte';
+  import PageHeader from '$lib/components/PageHeader.svelte';
+  import Section from '$lib/components/Section.svelte';
+  import Readiness from '$lib/components/Readiness.svelte';
   import PingMonitor from '$lib/components/PingMonitor.svelte';
-  import StatusBadge from '$lib/components/StatusBadge.svelte';
   import ConfidenceBadge from '$lib/components/ConfidenceBadge.svelte';
   import AsyncState from '$lib/components/AsyncState.svelte';
-  import { dateTime, relative } from '$lib/utils/format';
+  import { relative } from '$lib/utils/format';
 
   let lastReport = $state<DiagnosticReportRow | null>(null);
   let profiles = $state<RegionProfile[]>([]);
-  let loadError = $state<string | null>(null);
 
   onMount(async () => {
-    try {
-      [lastReport, profiles] = await Promise.all([api.latestReport(), api.regionProfiles()]);
-    } catch (e) {
-      loadError = errorMessage(e);
-    }
+    [lastReport, profiles] = await Promise.all([api.latestReport().catch(() => null), api.regionProfiles().catch(() => [])]);
   });
 
   const st = $derived(app.status);
   const ip = $derived(app.publicIp?.info ?? null);
   const active = $derived(profiles.find((p) => p.id === app.settings?.active_profile_id) ?? null);
-  const defaultRoute = $derived(st?.default_routes.find((r) => r.destination === 'default') ?? null);
-  const iface = $derived(st?.interfaces.find((i) => i.name === st?.internet_interface) ?? null);
+  const best = $derived(app.sweep?.rows.find((r) => r.stats.avg_ms !== null));
+  const dns = $derived(st?.dns.servers.map((s) => s.address).join(', ') || '—');
 </script>
 
 <div class="page">
-  <div class="page-header">
-    <div>
-      <h1>Dashboard</h1>
-      <p>Live state of this machine's network path. Every value comes from a local measurement or a named external source.</p>
-    </div>
-  </div>
+  <PageHeader title="Overview" description="What this machine's connection looks like right now. Every value is measured here or comes from a named source.">
+    {#snippet actions()}
+      <button onclick={() => app.refreshPublicIp(true)} disabled={app.publicIpLoading}>{app.publicIpLoading ? 'Checking…' : 'Check public IP'}</button>
+      <a class="btn primary" href="/matchmaking">Run diagnostics</a>
+    {/snippet}
+  </PageHeader>
 
-  {#if app.info?.helper.problem}
-    <div class="note">Privileged actions (VPN connect, firewall) are unavailable: {app.info.helper.problem}</div>
-  {/if}
-  {#if app.info?.settings_warning}<div class="note">{app.info.settings_warning}</div>{/if}
-  <AsyncState error={app.statusError ?? loadError} />
+  <AsyncState error={app.statusError} />
+  <Readiness />
 
-  <div class="grid cols-4">
-    <Panel title="Public IP">
-      {#snippet actions()}
-        <button class="ghost small" onclick={() => app.refreshPublicIp(true)} disabled={app.publicIpLoading}>Check</button>
-      {/snippet}
-      {#if app.publicIpLoading && !ip}
-        <AsyncState loading />
-      {:else if ip}
-        <Metric label="Address" value={ip.ip} sub="checked {relative(app.publicIp?.fetched_at)} via {ip.provider}" />
-      {:else}
-        <AsyncState error={app.publicIpError} empty={!app.publicIpError} emptyText="Not checked yet. Press Check (contacts the geolocation provider set in Settings)." />
-      {/if}
-    </Panel>
-    <Panel title="Public IP country">
-      {#if ip}
-        <Metric label="Detected country" value={ip.country_name ?? ip.country_code ?? 'Unknown'} sub={ip.isp ? `ISP: ${ip.isp}${ip.asn ? ` (${ip.asn})` : ''}` : 'ISP not reported'}>
-          {#snippet extra()}<ConfidenceBadge value="estimated" title="IP geolocation is an estimate from {ip.provider}" />{/snippet}
-        </Metric>
-      {:else}
-        <Metric label="Detected country" value="—" sub="requires a public IP check" />
-      {/if}
-    </Panel>
-    <Panel title="VPN">
-      {#if st}
-        <Metric label="Status" value={st.vpn_full_tunnel ? `Tunnel ${st.vpn_full_tunnel}` : 'Not connected'} sub={st.wireguard.length ? `WireGuard interfaces: ${st.wireguard.map((w) => w.name).join(', ')}` : 'No WireGuard interfaces'}>
-          {#snippet extra()}<StatusBadge level={st.vpn_full_tunnel ? 'good' : 'unknown'} label={st.vpn_full_tunnel ? 'Internet via VPN' : 'Direct connection'} />{/snippet}
-        </Metric>
-      {:else}<AsyncState loading />{/if}
-    </Panel>
-    <Panel title="Game processes">
-      {#if st}
-        <div class="row" style="flex-direction:column;align-items:flex-start">
-          <StatusBadge level={st.processes.steam_pids.length ? 'good' : 'unknown'} label={st.processes.steam_pids.length ? `Steam running (pid ${st.processes.steam_pids[0]})` : 'Steam not running'} />
-          <StatusBadge level={st.processes.cs2_pids.length ? 'good' : 'unknown'} label={st.processes.cs2_pids.length ? `CS2 running (pid ${st.processes.cs2_pids[0]})` : 'CS2 not running'} />
-          <span class="muted small">Detected by process name only; the game is never inspected.</span>
-        </div>
-      {:else}<AsyncState loading />{/if}
-    </Panel>
-  </div>
-
-  <div class="grid cols-3">
-    <Panel title="Network interface">
-      {#if st}
-        <Metric label="Internet traffic leaves via" value={st.internet_interface ?? 'unknown'} sub={iface ? `${iface.kind.replace('_', '')} · ${iface.addresses.filter((a) => a.scope === 'global').map((a) => `${a.address}/${a.prefix_len}`).join(', ') || 'no global address'}` : null} />
-      {/if}
-    </Panel>
-    <Panel title="Default route">
-      {#if st}
-        <Metric label="Gateway" value={defaultRoute?.gateway ?? st.internet_gateway ?? '—'} sub={defaultRoute ? `dev ${defaultRoute.device ?? '?'} · ${defaultRoute.protocol ?? 'static'} · metric ${defaultRoute.metric ?? '—'}` : 'no default route in the main table'} />
-      {/if}
-    </Panel>
-    <Panel title="Matchmaking profile">
-      <Metric label="Selected profile" value={active?.name ?? 'None selected'} sub={lastReport ? `Last diagnostics: ${lastReport.kind} · ${dateTime(lastReport.created_at)}` : 'No diagnostics run yet'} />
-    </Panel>
-  </div>
-
-  <Panel title="Latency monitor" subtitle="Background ICMP probe every {app.settings?.monitor_interval_secs ?? '—'} s (configurable in Settings)">
+  <Section label="Live link">
     <PingMonitor />
-  </Panel>
+  </Section>
 
-  <Panel title="What is known about where you play" subtitle="These are four different things. Only the first can be checked from outside the game.">
-    <div class="grid cols-4">
-      <Metric label="Public IP country" value={ip ? (ip.country_code ?? 'Unknown') : 'Not checked'} sub="IP geolocation estimate" />
-      <Metric label="Steam relay location" value="Not observed" sub="Enable relay observation on the Firewall page to see which Valve POPs receive traffic" />
-      <Metric label="Actual game-server location" value="Unknown" sub="Steam Datagram Relay hides the server address. Record what the in-game console shows in Match History." />
-      <Metric label="Matchmaking region preference" value={active?.country_code ?? app.settings?.target_country ?? '—'} sub="A preference you set here. CS2 has no region selector; Valve's matchmaker decides." />
+  <Section label="Where you play" description="Four different things. Only the first can be determined from outside the game.">
+    <div class="ledger">
+      <div class="cell">
+        <div class="k">Public IP country</div>
+        <div class="v">{ip ? (ip.country_name ?? ip.country_code ?? 'Unknown') : 'Not checked'}</div>
+        <div class="s">{#if ip}<span>{ip.isp ?? 'ISP not reported'}</span> <ConfidenceBadge value="estimated" title="IP geolocation from {ip.provider}" />{:else}Press "Check public IP"{/if}</div>
+      </div>
+      <div class="cell">
+        <div class="k">Steam relay</div>
+        <div class="v">{best ? best.code : 'Not observed'}</div>
+        <div class="s">{best ? `lowest measured POP · ${best.stats.avg_ms?.toFixed(0)} ms · ${relative(app.sweep?.at)}` : 'Measure POPs, or count relay traffic on the Firewall page'}</div>
+      </div>
+      <div class="cell">
+        <div class="k">Game server</div>
+        <div class="v">Unknown</div>
+        <div class="s">Steam Datagram Relay hides the server address. Record what you see in game under Match history.</div>
+      </div>
+      <div class="cell">
+        <div class="k">Region preference</div>
+        <div class="v">{active?.country_code ?? app.settings?.target_country ?? '—'}</div>
+        <div class="s">{active ? `profile "${active.name}"` : 'no profile selected'}. CS2 has no region selector; Valve's matchmaker decides.</div>
+      </div>
     </div>
-  </Panel>
+  </Section>
+
+  <Section label="System">
+    <div class="sys">
+      <div><span class="k">Interface</span><span class="mono">{st?.internet_interface ?? '—'}</span></div>
+      <div><span class="k">Gateway</span><span class="mono">{st?.internet_gateway ?? '—'}</span></div>
+      <div><span class="k">WireGuard</span><span class="mono">{st?.wireguard.length ? st.wireguard.map((w) => w.name + (w.profile_id === null ? '' : '*')).join(', ') : 'none'}</span></div>
+      <div><span class="k">DNS</span><span class="mono">{dns}</span></div>
+      <div><span class="k">Profile</span><span>{active?.name ?? 'none'}</span></div>
+      <div><span class="k">Last diagnostics</span><span>{lastReport ? relative(lastReport.created_at) : 'never'}</span></div>
+    </div>
+  </Section>
 </div>
+
+<style>
+  .ledger { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .cell { padding: var(--s4) var(--s4) var(--s4) 0; display: flex; flex-direction: column; gap: 6px; }
+  .cell + .cell { border-left: 1px solid var(--line); padding-left: var(--s4); }
+  .k { font-size: 12px; color: var(--ink-3); }
+  .v { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+  .s { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+  .sys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s5); }
+  .sys > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 12.5px; min-width: 0; }
+  .sys > div > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 1180px) { .ledger { grid-template-columns: repeat(2, 1fr); } .sys { grid-template-columns: repeat(2, 1fr); } }
+</style>

@@ -7,9 +7,11 @@
 //! * [`exec`] – allow-listed, argument-vector-only process execution.
 //! * [`stats`] – latency, jitter and packet-loss calculations.
 //! * [`redact`] – removal of WireGuard secrets from text.
+//! * [`distro`] – Linux distribution detection and package names.
 //! * [`geo`] – country codes and great-circle distance.
 //! * [`privileged`] – the request/response protocol spoken with the helper.
 
+pub mod distro;
 pub mod error;
 pub mod exec;
 pub mod geo;

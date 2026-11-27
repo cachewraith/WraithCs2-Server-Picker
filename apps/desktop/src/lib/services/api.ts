@@ -74,6 +74,15 @@ export const api = {
   sessions: () => call<T.MatchSession[]>('list_match_sessions'),
   deleteSession: (id: number) => call<void>('delete_match_session', { id }),
 
+  // updates, helper, uninstall
+  updateStatus: () => call<T.UpdateStatus>('get_update_status'),
+  checkUpdate: () => call<T.AvailableUpdate | null>('check_for_update'),
+  installUpdate: () => call<string>('install_update', { approved: true }),
+  restartApp: () => call<void>('restart_app'),
+  installHelper: () => call<T.HelperInfo>('install_helper', { approved: true }),
+  uninstallPlan: () => call<T.UninstallPlan>('get_uninstall_plan'),
+  uninstallApp: (removeData: boolean) => call<void>('uninstall_app', { approved: true, removeData }),
+
   // settings
   settings: () => call<T.Settings>('get_settings'),
   updateSettings: (settings: T.Settings) => call<T.Settings>('update_settings', { settings })

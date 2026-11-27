@@ -5,7 +5,7 @@
     { "id": "russia", "name": "Russia", "country_code": "RU", "reference_cities": [
       { "name": "Moscow", "lat": 55.7558, "lon": 37.6173 },
       { "name": "Saint Petersburg", "lat": 59.9343, "lon": 30.3351 } ] },
-    { "id": "cambodia", "name": "Cambodia (your location)", "country_code": "KH", "reference_cities": [
+    { "id": "cambodia", "name": "Cambodia", "country_code": "KH", "reference_cities": [
       { "name": "Phnom Penh", "lat": 11.5564, "lon": 104.9282 } ] },
     { "id": "singapore", "name": "Singapore", "country_code": "SG", "reference_cities": [ { "name": "Singapore", "lat": 1.3521, "lon": 103.8198 } ] },
     { "id": "hong-kong", "name": "Hong Kong", "country_code": "HK", "reference_cities": [ { "name": "Hong Kong", "lat": 22.3193, "lon": 114.1694 } ] },

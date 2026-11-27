@@ -40,9 +40,6 @@ wraith-network = { path = "crates/network-monitor" }
 wraith-sdr = { path = "crates/sdr" }
 wraith-vpn = { path = "crates/vpn" }
 wraith-firewall = { path = "crates/firewall" }
-
-# external crates
-anyhow = "1"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

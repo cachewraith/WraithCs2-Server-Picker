@@ -20,6 +20,15 @@ set of well-validated things.
 * **Helper discovery:** installed helpers (`/usr/lib/wraithcs2/`, `/usr/local/lib/wraithcs2/`) are only used if the binary and its directory are root-owned and not group/other-writable. The development helper (`WRAITHCS2_DEV_HELPER`, user-owned build output) is shown as **untrusted/development** in the UI. Use `scripts/install-helper.sh` for normal use.
 * **No root services.** Nothing is installed or started as root by the app. `install-helper.sh` is run by you and asks before using sudo.
 
+## Updates and packaging
+
+* Every release artifact is signed with a minisign key held only by the maintainer (and as a GitHub Actions secret). The app embeds the public key and **refuses unsigned or mis-signed updates**. Update endpoints must be HTTPS.
+* Updates never run silently: checking is a single GET to GitHub Releases (can be disabled), and installing needs a click (plus a polkit password for `.deb`/`.rpm`).
+* Dev and unpackaged builds cannot self-update.
+* `.deb`/`.rpm` install the helper root-owned to `/usr/lib/wraithcs2/` and a polkit policy (`auth_admin`, nothing cached). Their removal scripts (`packaging/linux/deb-prerm.sh`, `rpm-preun.sh`) delete `table inet wraithcs2` and stop app-started tunnels **only on removal**, never on upgrade.
+* AppImage "Install helper": the app copies the helper out of the AppImage (a FUSE mount root cannot read) into a private 0700 staging directory, then runs `pkexec install -D -o root -g root -m 0755 <staged> /usr/local/lib/wraithcs2/wraithcs2-helper`. Only fixed arguments and app-controlled paths are used.
+* In-app uninstall runs exactly the commands it shows: `pkexec dpkg -r <pkg>` / `pkexec rpm -e <pkg>` (package name read from `dpkg -S` / `rpm -qf` on the running binary and validated), or deleting the AppImage and `pkexec rm -rf /usr/local/lib/wraithcs2`. Data deletion is opt-in and limited to the app's own directories.
+
 ## Process execution
 
 * Allow-list of programs (`Tool` enum), resolved from `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin` only, never from `$PATH`.

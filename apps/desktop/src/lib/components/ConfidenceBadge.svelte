@@ -7,15 +7,6 @@
 <span class="conf {value}" title={title ?? confidenceLabel[value]}>{confidenceLabel[value]}</span>
 
 <style>
-  .conf {
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    border: 1px dashed var(--border-strong);
-    color: var(--text-2);
-    white-space: nowrap;
-  }
-  .verified { border-style: solid; color: var(--text-1); }
-  .sourced { border-style: solid; }
-  .estimated, .unknown { color: var(--text-3); }
+  .conf { font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 6px; border-radius: 3px; color: var(--ink-3); border: 1px dashed var(--line-strong); white-space: nowrap; }
+  .verified, .sourced { border-style: solid; color: var(--ink-2); }
 </style>

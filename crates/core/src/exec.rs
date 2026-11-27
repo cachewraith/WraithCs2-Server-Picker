@@ -43,10 +43,18 @@ pub enum Tool {
     Pkexec,
     Unshare,
     Resolvconf,
+    /// coreutils `install`, only ever run through pkexec to install the helper.
+    Install,
+    /// coreutils `rm`, only run through pkexec to remove the app-installed helper.
+    Rm,
+    /// Debian package manager (query, or removal of this app through pkexec).
+    Dpkg,
+    /// RPM package manager (query, or removal of this app through pkexec).
+    Rpm,
 }
 
 impl Tool {
-    /// All tools, for dependency checks.
+    /// All runtime dependencies, for dependency checks (`Install` is coreutils).
     pub const ALL: [Tool; 11] = [
         Tool::Ip,
         Tool::Ping,
@@ -75,10 +83,14 @@ impl Tool {
             Tool::Pkexec => "pkexec",
             Tool::Unshare => "unshare",
             Tool::Resolvconf => "resolvconf",
+            Tool::Install => "install",
+            Tool::Rm => "rm",
+            Tool::Dpkg => "dpkg",
+            Tool::Rpm => "rpm",
         }
     }
 
-    /// Arch Linux package that provides the tool.
+    /// Arch Linux package that provides the tool (see [`crate::distro`] for other distributions).
     pub fn arch_package(self) -> &'static str {
         match self {
             Tool::Ip => "iproute2",
@@ -91,6 +103,9 @@ impl Tool {
             Tool::Pkexec => "polkit",
             Tool::Unshare => "util-linux",
             Tool::Resolvconf => "openresolv",
+            Tool::Install | Tool::Rm => "coreutils",
+            Tool::Dpkg => "dpkg",
+            Tool::Rpm => "rpm",
         }
     }
 

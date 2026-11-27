@@ -66,3 +66,60 @@ directories.
 3. Add DTOs to `models/mod.rs` and mirror them in `src/lib/types/api.ts`.
 4. Add a wrapper to `src/lib/services/api.ts`.
 5. If the frontend needs a new permission, extend `src-tauri/capabilities/default.json` minimally.
+
+## Supported distributions
+
+Releases are built on Ubuntu 22.04 (glibc 2.35) and run on Ubuntu 22.04+, Debian 12+, Fedora 38+ and Arch. Distribution-specific code is limited to:
+
+* `crates/core/src/distro.rs`: `/etc/os-release` detection (Arch / Debian / Fedora families) and package names per family; `scripts/lib.sh` mirrors it for the shell scripts.
+* Tool paths are resolved from `/usr/bin`, `/usr/sbin`, `/bin`, `/sbin` (Debian keeps `nft` in `/usr/sbin`).
+* Ubuntu 24.04 restricts unprivileged user namespaces through AppArmor. The firewall preview then reports "not validated locally" and the helper's `nft -c` remains the gate.
+
+## Releases and updates
+
+### One-time setup
+
+1. The updater signing key was generated with `bunx tauri signer generate` and lives **outside the repo**:
+   `~/.tauri/wraithcs2-updater.key` (+ `.password`). The public key is in `apps/desktop/src-tauri/tauri.conf.json` → `plugins.updater.pubkey`.
+   **Back the key up.** If it is lost, installed apps can no longer verify new releases, and users must reinstall manually.
+2. Add two GitHub Actions secrets to the repository:
+   ```bash
+   gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/wraithcs2-updater.key
+   gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD < ~/.tauri/wraithcs2-updater.key.password
+   ```
+
+### Cutting a release
+
+```bash
+./scripts/release.sh 0.2.0                  # bump versions, run all checks, commit, tag v0.2.0
+git push origin HEAD && git push origin v0.2.0
+```
+
+`.github/workflows/release.yml` then builds the AppImage, `.deb` and `.rpm`, signs them, and publishes a GitHub release with `latest.json` (platform keys `linux-x86_64-appimage`, `-deb`, `-rpm`). Installed apps fetch
+`https://github.com/cachewraith/WraithCs2-Server-Picker/releases/latest/download/latest.json`, verify the minisign signature, and install.
+
+### How the updater behaves per install type
+
+| Install | Detected by | Update action |
+|---|---|---|
+| AppImage | bundle marker written by the Tauri bundler | replaces the AppImage file in place, then relaunch |
+| `.deb` | bundle marker | `pkexec dpkg -i` on the downloaded package |
+| `.rpm` | bundle marker | `pkexec rpm -U` |
+| dev / `--no-bundle` | no marker | disabled (would otherwise overwrite the running binary) |
+
+The AppImage installs its bundled helper to `/usr/local/lib/wraithcs2/` on request. After an AppImage update the app compares helper versions (`wraithcs2-helper --version`) and offers **Update helper** if needed. Packages replace the helper themselves.
+
+### Testing an update locally
+
+Build two AppImages against a local endpoint (test-only config overrides; the shipped config stays HTTPS-only):
+
+```bash
+cd apps/desktop
+export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/wraithcs2-updater.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat ~/.tauri/wraithcs2-updater.key.password)"
+CFG='{"plugins":{"updater":{"endpoints":["http://127.0.0.1:8765/latest.json"],"dangerousInsecureTransportProtocol":true}}}'
+bun run tauri build --bundles appimage --config "$CFG"                       # 0.1.0 → copy it away
+bun run tauri build --bundles appimage --config "$CFG" --config '{"version":"0.1.1"}'
+# write latest.json {"version":"0.1.1","platforms":{"linux-x86_64-appimage":{"url":".../new.AppImage","signature":"<.sig contents>"}}}
+python3 -m http.server 8765 &   # in the directory with latest.json and the new AppImage
+./old.AppImage --update         # downloads, verifies, replaces itself
+```

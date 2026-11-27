@@ -1,6 +1,6 @@
 # WraithCs2-Server-Picker
 
-A Linux desktop application (Tauri 2 + Svelte 5 + Rust) for investigating and
+A Linux desktop application (Tauri 2 + Svelte 5 + Rust) for Ubuntu, Debian, Fedora and Arch for investigating and
 safely managing the network conditions that influence **Counter-Strike 2
 matchmaking**. It was built for a player in Cambodia (Metfone) who wants to
 explore Russian matchmaking through a WireGuard VPN.
@@ -31,7 +31,7 @@ _Placeholder: add screenshots of Dashboard, Matchmaking and Server Regions here.
 | VPN Profiles | Import WireGuard `.conf` files (validated, 0600 private copy, never overwritten), edit metadata, preview, connect/disconnect via `wg-quick`, verify exit IP/country, peer status | polkit prompt to connect/disconnect/peer status |
 | Firewall | One app-owned nftables table `inet wraithcs2`: relay observation counters (which POPs CS2 actually talks to) and optional region filters (drop outbound UDP to chosen POPs). Preview with real `nft -c` validation in an unprivileged namespace, hash-pinned approval, dry-run mode (default), atomic apply, auto-rollback on verification failure, manual rollback, audit log | polkit prompt for inspect/apply |
 | Match History | Manual records of real matches (mode, time, VPN, exit country, relay POP, server IP/location if confirmed, ping, loss, result). "Russian server" can only be recorded with server country RU | none |
-| Settings | Geolocation provider, monitor interval and target, ping count, SDR refresh, dry-run, dependency and helper status | none |
+| Settings | Measurements, external services, dry-run, **updates** (signed, in-app), privileged helper (one-click install for the AppImage), dependencies with distro-specific commands, **uninstall** | polkit prompt for update/uninstall of packages |
 
 ## Architecture
 
@@ -54,49 +54,59 @@ tests/fixtures/          real SDR response, sanitized geolocation responses, Wir
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Requirements (Arch Linux)
+## Install (Ubuntu, Debian, Fedora, Arch)
+
+One line, picks the right package for your distribution from the latest release:
 
 ```bash
-# build
-sudo pacman -S --needed rust bun webkit2gtk-4.1 gtk3 libsoup3 librsvg openssl pkgconf base-devel
-# runtime tools (ip and ping are required, the rest enable features)
-sudo pacman -S --needed iproute2 iputils traceroute mtr nftables wireguard-tools polkit util-linux openresolv
-# a polkit agent so pkexec can ask for your password (Hyprland)
-sudo pacman -S --needed hyprpolkitagent
-echo 'exec-once = systemctl --user start hyprpolkitagent' >> ~/.config/hypr/hyprland.conf
+curl -fsSL https://raw.githubusercontent.com/cachewraith/WraithCs2-Server-Picker/main/scripts/install.sh | bash
 ```
 
-`npm` works instead of Bun. `./scripts/check-deps.sh` reports exactly what is missing.
+Or download from [Releases](https://github.com/cachewraith/WraithCs2-Server-Picker/releases):
 
-## Installation and running
+| Distribution | File | Install |
+|---|---|---|
+| Ubuntu 22.04+, Debian 12+, Mint, Pop!_OS | `.deb` | `sudo apt install ./WraithCs2-Server-Picker_*_amd64.deb` |
+| Fedora 38+, RHEL-likes | `.rpm` | `sudo dnf install ./WraithCs2-Server-Picker-*.x86_64.rpm` |
+| Arch, Manjaro, EndeavourOS, others | `.AppImage` | `chmod +x WraithCs2-Server-Picker_*.AppImage` and run it (needs FUSE 2: `fuse2` / `libfuse2t64` / `fuse-libs`) |
+
+The `.deb`/`.rpm` include the privileged helper (root-owned in `/usr/lib/wraithcs2/`). The AppImage carries it inside and installs it with one click (Overview → Setup, or Settings → Privileged helper).
+
+Optional runtime tools are suggested by the packages. The app's **Settings → System** shows what's missing with the exact `apt` / `dnf` / `pacman` command. VPN connect and firewall changes need a polkit agent (GNOME/KDE/Cinnamon/XFCE have one; on Hyprland/Sway install `hyprpolkitagent` or `polkit-gnome`).
+
+### Updates
+
+**Settings → Updates** (or the update badge in the sidebar) checks GitHub Releases, shows release notes, downloads, verifies the signature against the public key built into the app and installs:
+
+* AppImage: replaced in place, then **Restart now**.
+* `.deb` / `.rpm`: installed with `pkexec dpkg -i` / `pkexec rpm -U` (asks for your password).
+
+Terminal: `wraithcs2-desktop --check-update`, `wraithcs2-desktop --update`. Startup checks can be turned off in Settings.
+
+### Uninstall
+
+**Settings → Uninstall** shows the exact command and runs it (`dpkg -r`, `rpm -e`, or deleting the AppImage and its helper). Package removal also deletes the app's nftables table and stops tunnels it started. Optionally deletes your app data. From a terminal: `bash scripts/install.sh uninstall`.
+
+## Building from source
 
 ```bash
-./scripts/check-deps.sh      # verify dependencies (never installs, never needs root)
+./scripts/check-deps.sh      # prints the apt / dnf / pacman command for anything missing
 ./scripts/dev.sh             # install frontend deps if needed, build the dev helper, start the app
 ./scripts/dev.sh --full      # same, but run fmt/clippy/tests/frontend checks first
-```
-
-Optional, for VPN and firewall features without a development helper:
-
-```bash
-./scripts/install-helper.sh  # asks before using sudo; installs /usr/local/lib/wraithcs2/wraithcs2-helper
-```
-
-## Development
-
-```bash
 ./scripts/test.sh            # cargo fmt --check, clippy -D warnings, cargo test, svelte-check, vite build
-cargo test -p wraith-network --test live -- --ignored --nocapture   # optional live checks (contacts ipinfo.io, pings relays)
+./scripts/build.sh           # release binaries
+./scripts/build.sh --bundle  # .AppImage, .deb, .rpm (signed for the updater if the key is present)
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Build dependencies:
 
-## Build
+| Family | Command |
+|---|---|
+| Arch | `sudo pacman -S --needed rust bun webkit2gtk-4.1 gtk3 libsoup3 librsvg openssl pkgconf base-devel` |
+| Debian/Ubuntu | `sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev libssl-dev` + [rustup](https://rustup.rs) + bun or npm |
+| Fedora | `sudo dnf install gcc pkgconf-pkg-config webkit2gtk4.1-devel gtk3-devel libsoup3-devel librsvg2-devel openssl-devel` + rustup + bun or npm |
 
-```bash
-./scripts/build.sh           # release binaries: target/release/wraithcs2-desktop and wraithcs2-helper
-./scripts/build.sh --bundle  # also .deb/.rpm/AppImage
-```
+Releasing is `./scripts/release.sh X.Y.Z` followed by pushing the tag. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#releases-and-updates).
 
 ## First Russian VPN test
 
@@ -112,7 +122,8 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). Quick fixes:
 
-* **"No polkit authentication agent"**: install and start `hyprpolkitagent` (above).
+* **"No polkit authentication agent"**: Settings → Privileged helper shows the fix for your desktop.
+* **AppImage won't start**: install FUSE 2 (`fuse2` on Arch, `libfuse2t64` on Ubuntu 24.04, `fuse-libs` on Fedora).
 * **Blank window on Wayland/NVIDIA**: `WEBKIT_DISABLE_DMABUF_RENDERER=1` (set by `dev.sh`).
 * **wg-quick fails with resolvconf errors**: `sudo pacman -S openresolv`.
 

@@ -13,6 +13,7 @@ use wraith_sdr::{SdrConfig, SdrDiff, SdrSnapshot};
 
 use crate::errors::{AppError, AppResult};
 use crate::services::privileged::{self, HelperInfo};
+use crate::services::updater::UpdaterState;
 
 /// SDR data currently loaded in memory.
 pub struct LoadedSdr {
@@ -60,6 +61,17 @@ pub struct AppState {
     pub last_pop_sweep: Mutex<Option<Instant>>,
     /// Serializes privileged operations so only one auth prompt is shown at a time.
     pub privileged_lock: Mutex<()>,
+    pub updates: Mutex<UpdaterState>,
+}
+
+/// Detect the helper together with the polkit agent and a distro-specific hint.
+pub fn detect_helper(runner: &dyn CommandRunner) -> HelperInfo {
+    let agent = wraith_network::processes::find_polkit_agent(std::path::Path::new("/proc"));
+    let hint = agent.is_none().then(|| {
+        wraith_core::distro::Distro::detect()
+            .polkit_agent_hint(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+    });
+    privileged::discover(runner, agent, hint)
 }
 
 impl AppState {
@@ -72,8 +84,7 @@ impl AppState {
         let db = Database::open(&paths.database_file()).await?;
         let http = wraith_network::publicip::http_client()?;
         let runner: Arc<dyn CommandRunner> = Arc::new(SystemRunner);
-        let agent = wraith_network::processes::find_polkit_agent(std::path::Path::new("/proc"));
-        let helper = privileged::discover(runner.as_ref(), agent);
+        let helper = detect_helper(runner.as_ref());
 
         let sdr = match wraith_sdr::load_cache(&paths.sdr_cache_file()) {
             Ok(Some((snap, cfg))) => Some(LoadedSdr::from_snapshot(&snap, cfg, true)),
@@ -99,6 +110,7 @@ impl AppState {
             monitor: Mutex::new(None),
             last_pop_sweep: Mutex::new(None),
             privileged_lock: Mutex::new(()),
+            updates: Mutex::new(UpdaterState::default()),
         })
     }
 
@@ -117,19 +129,12 @@ impl AppState {
     /// Re-detect helper / polkit agent (the user may have started one).
     pub async fn refresh_helper(&self) -> HelperInfo {
         let runner = Arc::clone(&self.runner);
-        let info = tokio::task::spawn_blocking(move || {
-            let agent = wraith_network::processes::find_polkit_agent(std::path::Path::new("/proc"));
-            privileged::discover(runner.as_ref(), agent)
-        })
-        .await
-        .unwrap_or_else(|_| HelperInfo {
-            path: None,
-            trusted: false,
-            development: false,
-            pkexec_available: false,
-            polkit_agent: None,
-            problem: Some("detection failed".into()),
-        });
+        let info = tokio::task::spawn_blocking(move || detect_helper(runner.as_ref()))
+            .await
+            .unwrap_or_else(|_| HelperInfo {
+                problem: Some("detection failed".into()),
+                ..HelperInfo::default()
+            });
         *self.helper.write().await = info.clone();
         info
     }
@@ -141,7 +146,7 @@ impl AppState {
     ) -> AppResult<serde_json::Value> {
         let _guard = self.privileged_lock.lock().await;
         let info = self.refresh_helper().await;
-        if info.path.is_none() {
+        if info.path.is_none() || info.outdated {
             return Err(AppError::Privileged(
                 info.problem
                     .unwrap_or_else(|| "privileged helper unavailable".into()),

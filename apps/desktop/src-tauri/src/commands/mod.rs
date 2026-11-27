@@ -7,4 +7,5 @@ pub mod matchmaking;
 pub mod regions;
 pub mod settings;
 pub mod system;
+pub mod updates;
 pub mod vpn;

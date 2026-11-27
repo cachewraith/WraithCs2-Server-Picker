@@ -77,8 +77,8 @@
 
 <div class="chart">
   <div class="spread head">
-    <h3>{title}</h3>
-    <button class="ghost small" onclick={() => (showTable = !showTable)} aria-pressed={showTable}>
+    <span class="title">{title}</span>
+    <button class="ghost sm" onclick={() => (showTable = !showTable)} aria-pressed={showTable}>
       {showTable ? 'Chart view' : 'Table view'}
     </button>
   </div>
@@ -88,10 +88,10 @@
   {:else if showTable}
     <div class="table-wrap" style="max-height:{height + 40}px">
       <table>
-        <thead><tr><th>Time</th><th class="num">Avg</th><th class="num">Jitter</th><th class="num">Loss</th></tr></thead>
+        <thead><tr><th>Time</th><th class="r">Avg</th><th class="r">Jitter</th><th class="r">Loss</th></tr></thead>
         <tbody>
           {#each [...points].reverse() as p}
-            <tr><td>{dateTime(p.at)}</td><td class="num">{ms(p.avg, 1)}</td><td class="num">{ms(p.jitter, 1)}</td><td class="num">{pct(p.loss)}</td></tr>
+            <tr><td class="dim">{dateTime(p.at)}</td><td class="r">{ms(p.avg, 1)}</td><td class="r">{ms(p.jitter, 1)}</td><td class="r">{pct(p.loss)}</td></tr>
           {/each}
         </tbody>
       </table>
@@ -147,26 +147,22 @@
 </div>
 
 <style>
-  .chart { display: flex; flex-direction: column; gap: 6px; }
-  .head h3 { margin: 0; }
-  .small { font-size: 12px; min-height: 26px; padding: 2px 8px; }
-  .plot { position: relative; width: 100%; }
+  .chart { display: flex; flex-direction: column; gap: 8px; }
+  .title { font-size: 12.5px; color: var(--ink-2); }
+  .plot { position: relative; width: 100%; border-radius: var(--r); }
   svg { display: block; }
   .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .grid { stroke: var(--border); stroke-width: 1; }
-  .axis { fill: var(--text-3); font-size: 11px; font-family: var(--font-mono); }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .axis { fill: var(--ink-3); font-size: 10.5px; font-family: var(--font-mono); }
   .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .dot { fill: var(--accent); stroke: var(--surface-1); stroke-width: 2; }
+  .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
   .noreply { stroke: var(--critical); stroke-width: 2; }
-  .crosshair { stroke: var(--text-3); stroke-width: 1; }
-  .tip {
-    position: absolute; top: 4px; pointer-events: none;
-    background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: 6px;
-    padding: 6px 10px; font-size: 12px; min-width: 150px;
-  }
-  .tip-value { font-size: 15px; font-weight: 600; color: var(--text-1); }
-  .tip-row { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+  .crosshair { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+  .tip { position: absolute; top: 4px; pointer-events: none; background: var(--raise); border: 1px solid var(--line-strong); border-radius: var(--r); padding: 8px 10px; font-size: 12px; min-width: 160px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+  .tip-value { font: 500 16px/1.2 var(--font-mono); color: var(--ink-1); }
+  .tip-row { display: flex; align-items: center; gap: 6px; color: var(--ink-2); margin-top: 2px; }
+  .tip-row.muted { color: var(--ink-3); }
   .key { display: inline-block; width: 12px; height: 2px; background: var(--accent); }
-  .empty { display: flex; align-items: center; justify-content: center; color: var(--text-3); border: 1px dashed var(--border); border-radius: 6px; }
+  .empty { display: flex; align-items: center; justify-content: center; color: var(--ink-3); border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 12.5px; }
   .table-wrap { overflow: auto; }
 </style>
