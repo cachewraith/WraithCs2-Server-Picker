@@ -5897,7 +5897,7 @@ checksum = "f17a85883d4e6d00e8a97c586de764dabcc06133f7f1d55dce5cdc070ad7fe59"
 
 [[package]]
 name = "wraith-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "directories",
  "serde",
@@ -5910,7 +5910,7 @@ dependencies = [
 
 [[package]]
 name = "wraith-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ipnet",
  "serde",
@@ -5921,7 +5921,7 @@ dependencies = [
 
 [[package]]
 name = "wraith-database"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -5936,7 +5936,7 @@ dependencies = [
 
 [[package]]
 name = "wraith-firewall"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5947,7 +5947,7 @@ dependencies = [
 
 [[package]]
 name = "wraith-network"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ipnet",
  "reqwest 0.12.28",
@@ -5962,7 +5962,7 @@ dependencies = [
 
 [[package]]
 name = "wraith-sdr"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "hex",
@@ -5979,7 +5979,7 @@ dependencies = [
 
 [[package]]
 name = "wraith-vpn"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ipnet",
  "serde",
@@ -5992,7 +5992,7 @@ dependencies = [
 
 [[package]]
 name = "wraithcs2-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "futures-util",
@@ -6021,7 +6021,7 @@ dependencies = [
 
 [[package]]
 name = "wraithcs2-helper"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "wraith-core",

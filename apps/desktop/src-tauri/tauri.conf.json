@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "WraithCs2-Server-Picker",
   "mainBinaryName": "wraithcs2-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.wraithcs2.serverpicker",
   "build": {
     "beforeDevCommand": "bun run dev",
