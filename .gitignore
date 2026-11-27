@@ -1,0 +1,26 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Frontend
+node_modules/
+apps/desktop/build/
+apps/desktop/.svelte-kit/
+apps/desktop/dist/
+.vite/
+
+# Tauri generated
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/target/
+
+# Local configuration and secrets
+.env
+*.conf.local
+*.sqlite3
+*.sqlite3-*
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

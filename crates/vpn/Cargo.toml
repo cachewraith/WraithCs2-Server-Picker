@@ -1,0 +1,22 @@
+[package]
+name = "wraith-vpn"
+description = "WireGuard profile parsing, import and status for WraithCs2-Server-Picker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+wraith-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ipnet.workspace = true
+
+[dev-dependencies]
+wraith-core.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

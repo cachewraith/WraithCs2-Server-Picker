@@ -1,0 +1,16 @@
+{
+  "ip": "203.0.113.45",
+  "ip_decimal": 3405803821,
+  "country": "Cambodia",
+  "country_iso": "KH",
+  "country_eu": false,
+  "region_name": "Phnom Penh",
+  "region_code": "12",
+  "city": "Phnom Penh",
+  "latitude": 0.0,
+  "longitude": 0.0,
+  "time_zone": "Asia/Phnom_Penh",
+  "asn": "AS38623",
+  "asn_org": "ISPIXP IN CAMBODIA WITH THE BEST VERVICE IN THERE.",
+  "user_agent": { "product": "WraithCs2-Server-Picker", "version": "0.1.0", "raw_value": "WraithCs2-Server-Picker/0.1.0" }
+}

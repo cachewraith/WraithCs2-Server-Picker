@@ -1,0 +1,47 @@
+[package]
+name = "wraithcs2-desktop"
+description = "WraithCs2-Server-Picker desktop application (Tauri 2)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "wraithcs2_desktop_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "wraithcs2-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+wraith-core.workspace = true
+wraith-config.workspace = true
+wraith-database.workspace = true
+wraith-network.workspace = true
+wraith-sdr.workspace = true
+wraith-vpn.workspace = true
+wraith-firewall.workspace = true
+
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+reqwest.workspace = true
+sha2.workspace = true
+hex.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

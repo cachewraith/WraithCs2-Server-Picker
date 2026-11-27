@@ -1,0 +1,23 @@
+[package]
+name = "wraithcs2-helper"
+description = "Minimal privileged helper for WraithCs2-Server-Picker (run via pkexec)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "wraithcs2-helper"
+path = "src/main.rs"
+
+[dependencies]
+wraith-core.workspace = true
+wraith-firewall.workspace = true
+wraith-vpn.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

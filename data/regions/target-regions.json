@@ -1,0 +1,18 @@
+{
+  "_comment": "Regions the user may want to evaluate. Reference coordinates are city centres used only to compute great-circle distances to Valve POPs. They are NOT relay or server locations. Which POPs exist in each country is always taken from the live SDR config.",
+  "updated": "2026-11-27",
+  "regions": [
+    { "id": "russia", "name": "Russia", "country_code": "RU", "reference_cities": [
+      { "name": "Moscow", "lat": 55.7558, "lon": 37.6173 },
+      { "name": "Saint Petersburg", "lat": 59.9343, "lon": 30.3351 } ] },
+    { "id": "cambodia", "name": "Cambodia (your location)", "country_code": "KH", "reference_cities": [
+      { "name": "Phnom Penh", "lat": 11.5564, "lon": 104.9282 } ] },
+    { "id": "singapore", "name": "Singapore", "country_code": "SG", "reference_cities": [ { "name": "Singapore", "lat": 1.3521, "lon": 103.8198 } ] },
+    { "id": "hong-kong", "name": "Hong Kong", "country_code": "HK", "reference_cities": [ { "name": "Hong Kong", "lat": 22.3193, "lon": 114.1694 } ] },
+    { "id": "japan", "name": "Japan", "country_code": "JP", "reference_cities": [ { "name": "Tokyo", "lat": 35.6762, "lon": 139.6503 } ] },
+    { "id": "india", "name": "India", "country_code": "IN", "reference_cities": [ { "name": "Mumbai", "lat": 19.0760, "lon": 72.8777 } ] },
+    { "id": "germany", "name": "Germany", "country_code": "DE", "reference_cities": [ { "name": "Frankfurt", "lat": 50.1109, "lon": 8.6821 } ] },
+    { "id": "finland", "name": "Finland", "country_code": "FI", "reference_cities": [ { "name": "Helsinki", "lat": 60.1699, "lon": 24.9384 } ] },
+    { "id": "netherlands", "name": "Netherlands", "country_code": "NL", "reference_cities": [ { "name": "Amsterdam", "lat": 52.3676, "lon": 4.9041 } ] }
+  ]
+}
